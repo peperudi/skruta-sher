@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Скрути Шер — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #07090e;
+      --surface: #0e121b;
+      --surface-2: #151b28;
+      --surface-3: #1c2436;
+      --text: #f5f7fb;
+      --muted: #8b95ab;
+      --accent: #ff5722;
+      --accent-2: #ff8a3d;
+      --ok: #27d17f;
+      --warn: #ffbe2e;
+      --danger: #ff4757;
+      --gold: #ffd166;
+      --line: rgba(255, 255, 255, 0.08);
+      --glass: rgba(14, 18, 27, 0.88);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(255, 87, 34, 0.16), transparent 48%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .shell {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px 14px 86px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Шапка приложения */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 18px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      box-shadow: 0 6px 18px rgba(255, 87, 34, 0.32);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .pill.gold {
+      color: var(--gold);
+      border-color: rgba(255, 209, 102, 0.25);
+      background: rgba(255, 209, 102, 0.08);
+    }
+
+    /* Показатели статуса */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      padding: 10px 11px;
+    }
+
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .metric-num {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+
+    .track > i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Активные бусты */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: #d6deee;
+    }
+
+    .chip.gold {
+      color: var(--gold);
+      border-color: rgba(255, 209, 102, 0.28);
+      background: rgba(255, 209, 102, 0.08);
+    }
+
+    /* Карточка сцены */
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    canvas#stageCanvas {
+      width: 100%;
+      height: 185px;
+      display: block;
+      background: #090d16;
+    }
+
+    .stage-body {
+      padding: 14px 15px 16px 15px;
+    }
+
+    .stage-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-2);
+      margin-bottom: 5px;
+    }
+
+    .stage-title {
+      margin: 0 0 7px 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .stage-desc {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #cbd3e3;
+    }
+
+    /* Экстренное спасение при залёте */
+    .rescue-card {
+      background: linear-gradient(180deg, rgba(255, 71, 87, 0.14), rgba(20, 24, 36, 0.95));
+      border: 1px solid rgba(255, 209, 102, 0.38);
+      border-radius: 18px;
+      padding: 13px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rescue-card.show {
+      display: flex;
+    }
+
+    .rescue-head {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.03em;
+    }
+
+    .rescue-btn {
+      width: 100%;
+      border: 1px solid rgba(255, 209, 102, 0.42);
+      background: #1d1824;
+      color: #fff6df;
+      border-radius: 14px;
+      padding: 11px 13px;
+      text-align: left;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .rescue-btn small {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: #c5bcd4;
+      margin-top: 2px;
+    }
+
+    /* Кнопки действий */
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .action-btn {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 15px;
+      padding: 13px 14px;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.985);
+      background: var(--surface-3);
+      border-color: var(--accent);
+    }
+
+    .action-btn small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Вкладки экрана: Гараж / Авито, Stars, Топ */
+    .view-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .view-panel.active {
+      display: flex;
+    }
+
+    .card-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 10px 12px;
+    }
+
+    .item-row b {
+      display: block;
+      font-size: 13px;
+    }
+
+    .item-row span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .btn-soft {
+      background: var(--surface-3);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+
+    .toast {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 492px;
+      background: #1b2232;
+      border: 1px solid rgba(255, 209, 102, 0.42);
+      color: var(--gold);
+      border-radius: 14px;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      z-index: 40;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    /* Нижняя навигация как в нативном приложении */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--line);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom)) 12px;
+      z-index: 30;
+    }
+
+    .bottom-nav-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-btn span.ico {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+
+  <div class="shell">
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon">🛴</div>
+        <div>
+          <div class="brand-title">СКРУТИ ШЕР <span id="crownSlot"></span></div>
+          <div class="brand-sub" id="playerSub">2.3 / 2.3F / 2.4 • АКБ &amp; Авито</div>
+        </div>
+      </div>
+      <div class="pill-group">
+        <div class="pill gold" id="stolenPill">Шеров: 0</div>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-top"><span>Палево</span><span class="metric-num" id="palevoNum">15%</span></div>
+        <div class="track"><i id="palevoFill" style="background: var(--danger);"></i></div>
+      </div>
+      <div class="metric">
+        <div class="metric-top"><span>Скилл</span><span class="metric-num" id="skillNum">20</span></div>
+        <div class="track"><i id="skillFill" style="background: var(--ok);"></i></div>
+      </div>
+      <div class="metric">
+        <div class="metric-top"><span>Бабки</span><span class="metric-num" id="cashNum">500₽</span></div>
+        <div class="track"><i id="cashFill" style="background: var(--warn);"></i></div>
+      </div>
+    </div>
+
+    <div class="chips" id="activeChips"></div>
+
+    <!-- ВКЛАДКА 1: ИГРА -->
+    <div class="view-panel active" id="tab-play">
+      <div class="stage">
+        <canvas id="stageCanvas" width="520" height="185"></canvas>
+        <div class="stage-body">
+          <div class="stage-tag" id="stageTag">ЭТАП 1 • РАЗВЕДКА</div>
+          <h1 class="stage-title" id="stageTitle">Двор под фонарём</h1>
+          <p class="stage-desc" id="stageDesc"></p>
+        </div>
+      </div>
+
+      <div class="rescue-card" id="rescueCard"></div>
+      <div class="actions" id="actionsBox"></div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ГАРАЖ / АВИТО -->
+    <div class="view-panel" id="tab-garage">
+      <div class="card-box">
+        <div class="card-title">
+          <span>🔧 Гараж и прошивка</span>
+          <span class="pill" id="emuStatusPill">Эмулятор: нет</span>
+        </div>
+        <div class="item-row">
+          <div>
+            <b>Текущий аппарат: <span id="garageScooter">Max Plus 2.3</span></b>
+            <span id="garageHint">2.3 — ST-Link / кастом; 2.3F, Plus X 2.4 и SL90 2.4 — эмулятор / Altech</span>
+          </div>
+          <button class="btn-primary" onclick="flashInGarage()">Прошить</button>
+        </div>
+        <div class="item-row">
+          <div>
+            <b>Батарея в работе: <span id="garageBat">15 300 mAh</span></b>
+            <span id="garageBatNote">15 300 и 28 700 шьются; 27 900 не шьётся; 30 000 топ с риском огня</span>
+          </div>
+          <button class="btn-soft" onclick="testBattery30k()">Тест 30k АКБ</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-title">
+          <span>🏷 Сбыт на Авито</span>
+          <button class="btn-primary" onclick="sellAvito()">Продать всё</button>
+        </div>
+        <div id="avitoList"></div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: STARS МАГАЗИН (5–15 ⭐) -->
+    <div class="view-panel" id="tab-stars">
+      <div class="card-box">
+        <div class="card-title">
+          <span>⭐ Магазин за Stars (5–15 ⭐)</span>
+          <span class="pill gold" id="starsSpentPill">Потрачено: 0 ⭐</span>
+        </div>
+
+        <div class="item-row">
+          <div>
+            <b>Возрождение без потери прогресса</b>
+            <span>Откат при провале/тюрьме с сохранением шеров, скилла и пути</span>
+          </div>
+          <button class="btn-primary" onclick="buyStar('revive', 15)">15 ⭐</button>
+        </div>
+
+        <div class="item-row">
+          <div>
+            <b>Подкуп СБ на месте</b>
+            <span>Отмазываешься от СБ и сохраняешь добычу без жёсткого приёма</span>
+          </div>
+          <button class="btn-primary" onclick="buyStar('bribe', 12)">12 ⭐</button>
+        </div>
+
+        <div class="item-row">
+          <div>
+            <b>Эмулятор / софт под 2.3F и 2.4 (Altech)</b>
+            <span>Открывает ветку 2.3F, Plus X 2.4 и SL90 2.4</span>
+          </div>
+          <button class="btn-primary" onclick="buyStar('emu', 10)">10 ⭐</button>
+        </div>
+
+        <div class="item-row">
+          <div>
+            <b>Мастер-ключ NineHack</b>
+            <span>Повышает шанс взлома деки через открытые ключи (3 хода)</span>
+          </div>
+          <button class="btn-primary" onclick="buyStar('ninehack', 8)">8 ⭐</button>
+        </div>
+
+        <div class="item-row">
+          <div>
+            <b>Огнестойкий кейс для 30 000 mAh</b>
+            <span>Снижает шанс возгорания батареи 30 000 mAh</span>
+          </div>
+          <button class="btn-primary" onclick="buyStar('firebox', 8)">8 ⭐</button>
+        </div>
+
+        <div class="item-row">
+          <div>
+            <b>Скрытность от камер</b>
+            <span>Снижает шанс спалиться на камерах (3 хода)</span>
+          </div>
+          <button class="btn-primary" onclick="buyStar('stealth', 5)">5 ⭐</button>
+        </div>
+
+        <div class="item-row">
+          <div>
+            <b>Бейдж / статус в рейтинге</b>
+            <span>Добавляет бейдж и выделяет тебя в общем топе</span>
+          </div>
+          <button class="btn-primary" onclick="buyStar('badge', 5)">5 ⭐</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 4: ОБЩИЙ РЕЙТИНГ -->
+    <div class="view-panel" id="tab-top">
+      <div class="card-box">
+        <div class="card-title">
+          <span>🏆 Общий рейтинг</span>
+          <button class="btn-soft" onclick="resetRun()">Новый забег</button>
+        </div>
+        <div class="seg-tabs">
+          <button class="seg-btn active" id="seg-score" onclick="setTopMode('score')">Очки</button>
+          <button class="seg-btn" id="seg-spins" onclick="setTopMode('spins')">Шера</button>
+          <button class="seg-btn" id="seg-stars" onclick="setTopMode('stars')">Stars</button>
+        </div>
+        <div id="topRows"></div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" id="nav-play" onclick="switchTab('play')"><span class="ico">🛴</span>Игра</button>
+      <button class="nav-btn" id="nav-garage" onclick="switchTab('garage')"><span class="ico">🔧</span>Авито</button>
+      <button class="nav-btn" id="nav-stars" onclick="switchTab('stars')"><span class="ico">⭐</span>Stars</button>
+      <button class="nav-btn" id="nav-top" onclick="switchTab('top')"><span class="ico">🏆</span>Топ</button>
+    </div>
+  </nav>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    let topMode = "score";
+
+    const DEFAULT_STATE = {
+      scene: "yard_start",
+      prevScene: "yard_start",
+      palevo: 15,
+      skill: 20,
+      cash: 500,
+      stolen: 0,
+      score: 0,
+      starsSpent: 0,
+      hasEmu: false,
+      hasFirebox: false,
+      hasBadge: false,
+      stealthCharges: 0,
+      ninehackCharges: 0,
+      bribeCharges: 0,
+      reviveCharges: 0,
+      lastScooter: "Max Plus 2.3",
+      lastBat: 15300,
+      bag: [
+        { name: "Мотор-колесо", price: 1600 },
+        { name: "АКБ 15 300 mAh (шьётся)", price: 1200 }
+      ]
+    };
+
+    let st = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem("skruta_sher_app_v3");
+        if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+      } catch (e) {}
+      return { ...DEFAULT_STATE, bag: [...DEFAULT_STATE.bag] };
+    }
+
+    function saveState() {
+      st.palevo = Math.max(0, Math.min(100, st.palevo));
+      st.skill = Math.max(0, Math.min(100, st.skill));
+      st.cash = Math.max(0, st.cash);
+      try {
+        localStorage.setItem("skruta_sher_app_v3", JSON.stringify(st));
+      } catch (e) {}
+    }
+
+    function notify(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function vibe(kind = "light") {
+      try {
+        if (tg && tg.HapticFeedback) {
+          if (kind === "bad") tg.HapticFeedback.notificationOccurred("error");
+          else if (kind === "good") tg.HapticFeedback.notificationOccurred("success");
+          else tg.HapticFeedback.impactOccurred("medium");
+        }
+      } catch (e) {}
+    }
+
+    function switchTab(name) {
+      ["play", "garage", "stars", "top"].forEach((t) => {
+        document.getElementById("tab-" + t).classList.toggle("active", t === name);
+        document.getElementById("nav-" + t).classList.toggle("active", t === name);
+      });
+      vibe("light");
+      render();
+    }
+
+    function setTopMode(mode) {
+      topMode = mode;
+      ["score", "spins", "stars"].forEach((m) => {
+        document.getElementById("seg-" + m).classList.toggle("active", m === mode);
+      });
+      renderTop();
+    }
+
+    function buyStar(key, price) {
+      vibe("light");
+      if (tg && typeof tg.sendData === "function") {
+        try {
+          tg.sendData(JSON.stringify({ action: "buy_stars", item: key, stars: price }));
+        } catch (e) {}
+      }
+      st.starsSpent += price;
+      if (key === "revive") {
+        st.reviveCharges += 1;
+        notify("♻️ Куплено Возрождение без потери прогресса (15 ⭐)");
+      } else if (key === "bribe") {
+        st.bribeCharges += 1;
+        notify("🤝 Куплен Подкуп СБ на месте (12 ⭐)");
+      } else if (key === "emu") {
+        st.hasEmu = true;
+        st.skill += 10;
+        notify("🎛 Активирован Эмулятор / Altech под 2.3F и 2.4 (10 ⭐)");
+      } else if (key === "ninehack") {
+        st.ninehackCharges += 3;
+        notify("🔓 Мастер-ключ NineHack выдан на 3 хода (8 ⭐)");
+      } else if (key === "firebox") {
+        st.hasFirebox = true;
+        notify("🧯 Огнестойкий кейс для 30 000 mAh подключён (8 ⭐)");
+      } else if (key === "stealth") {
+        st.stealthCharges += 3;
+        st.palevo = Math.max(0, st.palevo - 10);
+        notify("🥷 Скрытность от камер включена на 3 хода (5 ⭐)");
+      } else if (key === "badge") {
+        st.hasBadge = true;
+        notify("👑 Бейдж / статус в рейтинге активирован (5 ⭐)");
+      }
+      saveState();
+      render();
+    }
+
+    function doBribeSB() {
+      if (st.bribeCharges <= 0) buyStar("bribe", 12);
+      if (st.bribeCharges > 0) {
+        st.bribeCharges -= 1;
+        st.palevo = Math.max(15, st.palevo - 25);
+        st.score += 20;
+        st.scene = "garage_work";
+        vibe("good");
+        notify("🤝 Отмазался от СБ на месте! Лут сохранён");
+        saveState();
+        render();
+      }
+    }
+
+    function doReviveKeepProgress() {
+      if (st.reviveCharges <= 0) buyStar("revive", 15);
+      if (st.reviveCharges > 0) {
+        st.reviveCharges -= 1;
+        st.palevo = Math.min(40, st.palevo);
+        const target = st.prevScene && !["caught_sb", "ending_jail"].includes(st.prevScene) ? st.prevScene : "garage_work";
+        st.scene = target;
+        vibe("good");
+        notify("♻️ Возрождение без потери пройденного! Все шера и прогресс на месте");
+        saveState();
+        render();
+      }
+    }
+
+    function flashInGarage() {
+      const needsEmu = st.lastScooter.includes("2.3F") || st.lastScooter.includes("2.4");
+      if (needsEmu && !st.hasEmu) {
+        st.cash += 850;
+        st.score += 15;
+        vibe("light");
+        notify("🎛 Для 2.3F / 2.4 нужен эмулятор Altech (10 ⭐). Пока слили за +850₽");
+      } else {
+        st.cash += 1650;
+        st.skill += 10;
+        st.score += 35;
+        vibe("good");
+        notify(needsEmu ? "⚡ Прошито через эмулятор / Altech (+1650₽)" : "⚡ Прошито под 2.3 (+1650₽)");
+      }
+      saveState();
+      render();
+    }
+
+    function testBattery30k() {
+      st.lastBat = 30000;
+      const fireRisk = st.hasFirebox ? 0.08 : 0.35;
+      if (Math.random() < fireRisk) {
+        st.cash = Math.max(0, st.cash - 500);
+        st.palevo += 20;
+        vibe("bad");
+        notify("🔥 АКБ 30 000 mAh полыхнула! (-500₽, +20% Палево)");
+      } else {
+        st.bag.push({ name: "АКБ 30 000 mAh (топ)", price: 3200 });
+        st.score += 35;
+        vibe("good");
+        notify("🔋 АКБ 30 000 mAh прошла проверку и ушла в сумку");
+      }
+      saveState();
+      render();
+    }
+
+    function sellAvito() {
+      if (!st.bag || st.bag.length === 0) {
+        notify("📦 В сумке пока пусто — скрути что-нибудь сначала");
+        return;
+      }
+      let sum = 0;
+      for (const it of st.bag) {
+        sum += Number(it.price || 700) + (st.hasEmu ? 150 : 0);
+      }
+      const n = st.bag.length;
+      st.bag = [];
+      st.cash += sum;
+      st.score += Math.max(15, Math.round(sum / 100));
+      vibe("good");
+      notify(`🏷 Продано на Авито (${n} поз.): +${sum}₽`);
+      saveState();
+      render();
+    }
+
+    function resetRun() {
+      const keepStars = st.starsSpent;
+      const keepBadge = st.hasBadge;
+      st = { ...DEFAULT_STATE, starsSpent: keepStars, hasBadge: keepBadge, bag: [...DEFAULT_STATE.bag] };
+      vibe("light");
+      notify("🔄 Запущен новый забег");
+      saveState();
+      render();
+    }
+
+    const SCENES = {
+      yard_start: {
+        art: "yard",
+        tag: "ЭТАП 1 • РАЗВЕДКА",
+        title: "Ночной двор и шеринги",
+        desc: "У бордюра стоят аппараты, над углом крутится камера, а неподалёку шуршит СБ. Выбирай ход: пробить через NineHack или снять лут по-тихому.",
+        choices: [
+          {
+            label: "Взломать через NineHack (открытые ключи)",
+            hint: "Шанс зацепиться без шума и поднять скилл",
+            go: () => {
+              const chance = 0.32 + (st.ninehackCharges > 0 ? 0.35 : 0);
+              if (st.ninehackCharges > 0) st.ninehackCharges -= 1;
+              if (Math.random() < chance) {
+                st.skill += 12;
+                st.score += 25;
+                st.palevo += 8;
+              } else {
+                st.palevo += 16;
+              }
+              return "pick_model";
+            }
+          },
+          {
+            label: "Снять батарею или запчасти без шума",
+            hint: "Меньше палева на старте",
+            go: () => {
+              const cam = 0.25 - (st.stealthCharges > 0 ? 0.15 : 0);
+              if (st.stealthCharges > 0) st.stealthCharges -= 1;
+              const hit = Math.random() < cam;
+              st.palevo += hit ? 35 : 12;
+              return st.palevo >= 85 ? "caught_sb" : "pick_bat";
+            }
+          }
+        ]
+      },
+
+      pick_model: {
+        art: "scooter",
+        tag: "ЭТАП 2 • МОДЕЛЬ ШЕРА",
+        title: "Какой аппарат забираем?",
+        desc: "2.3 идёт под ST-Link/кастом, 2.3F — только с эмулятором (контроллер ближе к 2.4), а Plus X 2.4 и SL90 2.4 — под эмулятор и Altech.",
+        choices: [
+          {
+            label: "Ninebot Max Plus 2.3 (ST-Link / кастом)",
+            hint: "+1 шер, +30 очк., +12% Палево",
+            go: () => {
+              st.lastScooter = "Max Plus 2.3";
+              st.stolen += 1;
+              st.score += 30;
+              st.palevo += 12;
+              st.bag.push({ name: "Max Plus 2.3", price: 3800 });
+              return st.palevo >= 85 ? "caught_sb" : "garage_work";
+            }
+          },
+          {
+            label: "Ninebot Max Plus 2.3F (эмулятор / Altech)",
+            hint: st.hasEmu ? "Эмулятор есть — жирный профит" : "Без эмулятора сложнее шить",
+            go: () => {
+              st.lastScooter = "Max Plus 2.3F";
+              st.stolen += 1;
+              st.score += st.hasEmu ? 45 : 25;
+              st.palevo += st.hasEmu ? 12 : 20;
+              st.bag.push({ name: "Max Plus 2.3F", price: st.hasEmu ? 4600 : 3400 });
+              return st.palevo >= 85 ? "caught_sb" : "garage_work";
+            }
+          },
+          {
+            label: "Plus X 2.4 / SL90 2.4 (эмулятор + Altech)",
+            hint: "Топ-модель 2.4, высокий ценник",
+            go: () => {
+              st.lastScooter = Math.random() < 0.5 ? "Plus X 2.4" : "SL90 2.4";
+              st.stolen += 1;
+              st.score += st.hasEmu ? 60 : 30;
+              st.palevo += st.hasEmu ? 14 : 24;
+              st.bag.push({ name: st.lastScooter, price: st.hasEmu ? 5600 : 4100 });
+              return st.palevo >= 85 ? "caught_sb" : "garage_work";
+            }
+          }
+        ]
+      },
+
+      pick_bat: {
+        art: "garage",
+        tag: "ЭТАП 2 • БАТАРЕИ (АКБ)",
+        title: "Снимаем АКБ",
+        desc: "15 300 mAh шьётся, 27 900 mAh усиленная но не шьётся, 28 700 mAh шьётся без огня, а 30 000 mAh может загореться.",
+        choices: [
+          {
+            label: "АКБ 28 700 mAh (усиленная, шьётся)",
+            hint: "+10 Скилл, +25 очк., +14% Палево",
+            go: () => {
+              st.lastBat = 28700;
+              st.skill += 10;
+              st.score += 25;
+              st.palevo += 14;
+              st.bag.push({ name: "АКБ 28 700 mAh (шьётся)", price: 2500 });
+              return st.palevo >= 85 ? "caught_sb" : "garage_work";
+            }
+          },
+          {
+            label: "АКБ 27 900 mAh (усиленная, не шьётся)",
+            hint: "Хорошо уходит на Авито без прошивки",
+            go: () => {
+              st.lastBat = 27900;
+              st.score += 20;
+              st.palevo += 12;
+              st.bag.push({ name: "АКБ 27 900 mAh (не шьётся)", price: 2000 });
+              return st.palevo >= 85 ? "caught_sb" : "garage_work";
+            }
+          },
+          {
+            label: "АКБ 30 000 mAh (риск возгорания)",
+            hint: st.hasFirebox ? "Огнестойкий кейс снижает риск" : "Может полыхнуть при проверке",
+            go: () => {
+              st.lastBat = 30000;
+              const fireP = st.hasFirebox ? 0.08 : 0.35;
+              if (Math.random() < fireP) {
+                st.cash = Math.max(0, st.cash - 500);
+                st.palevo += 22;
+                notify("🔥 АКБ 30 000 mAh полыхнула! (-500₽)");
+                return st.palevo >= 85 ? "caught_sb" : "garage_work";
+              }
+              st.score += 45;
+              st.palevo += 14;
+              st.bag.push({ name: "АКБ 30 000 mAh", price: 3200 });
+              return st.palevo >= 85 ? "caught_sb" : "garage_work";
+            }
+          }
+        ]
+      },
+
+      garage_work: {
+        art: "garage",
+        tag: "ЭТАП 3 • ГАРАЖ И ВЫХОД",
+        title: `${st.lastScooter} • АКБ ${st.lastBat} mAh`,
+        desc: "Аппарат в работе. Можно заскочить в «Авито» и слить железо либо идти на выход мимо камер и СБ.",
+        choices: [
+          {
+            label: "Прорываться к выходу мимо камер",
+            hint: "Финал серии при удачном уходе",
+            go: () => {
+              const failP = Math.max(0.05, (st.palevo / 120) - (st.stealthCharges > 0 ? 0.2 : 0));
+              if (st.stealthCharges > 0) st.stealthCharges -= 1;
+              if (Math.random() < failP) return "caught_sb";
+              st.cash += 1000;
+              st.score += 50;
+              return "ending_clean";
+            }
+          },
+          {
+            label: "Сделать ещё один заход за шером",
+            hint: "Больше шеров и очков, но палево вырастет",
+            go: () => {
+              st.palevo += 22;
+              return st.palevo >= 85 ? "caught_sb" : "pick_model";
+            }
+          }
+        ]
+      },
+
+      caught_sb: {
+        art: "jail",
+        tag: "ТРЕВОГА • СБ / КАМЕРЫ",
+        title: "Прижали на выходе",
+        desc: "Камеры спалили, а СБ перекрыли проезд. Используй Подкуп СБ (12 ⭐), Возрождение без потери прогресса (15 ⭐) или прими тюремный финал.",
+        choices: [
+          {
+            label: "Закончить забег: тюремный финал",
+            hint: "Переход в концовку «Тюрьма»",
+            go: () => "ending_jail"
+          }
+        ]
+      },
+
+      ending_jail: {
+        art: "jail",
+        tag: "КОНЦОВКА • ТЮРЬМА",
+        title: "Залёт и решётка",
+        desc: `Шеров: ${st.stolen} • Скилл: ${st.skill} • Бабки: ${st.cash}₽. Можно возродиться без потери пройденного за 15 ⭐ или начать новый забег.`,
+        choices: [
+          {
+            label: "Начать новый забег",
+            hint: "Сброс текущего забега",
+            go: () => {
+              const keepStars = st.starsSpent;
+              const keepBadge = st.hasBadge;
+              st = { ...DEFAULT_STATE, starsSpent: keepStars, hasBadge: keepBadge, bag: [...DEFAULT_STATE.bag] };
+              return "yard_start";
+            }
+          }
+        ]
+      },
+
+      ending_clean: {
+        art: "garage",
+        tag: "КОНЦОВКА • УШЁЛ ЧИСТО",
+        title: "Серия закрыта красиво",
+        desc: `Шеров: ${st.stolen} • Скилл: ${st.skill} • Бабки: ${st.cash}₽. Ты забрал железо и ушёл без лишнего шума.`,
+        choices: [
+          {
+            label: "Продолжить катать новый круг",
+            hint: "Сброс палева до 20%",
+            go: () => {
+              st.palevo = 20;
+              return "yard_start";
+            }
+          }
+        ]
+      }
+    };
+
+    function paintStage(kind) {
+      const c = document.getElementById("stageCanvas");
+      const ctx = c.getContext("2d");
+      const w = c.width;
+      const h = c.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      if (kind === "jail") {
+        bg.addColorStop(0, "#2a1018");
+        bg.addColorStop(1, "#090b10");
+      } else {
+        bg.addColorStop(0, "#141d30");
+        bg.addColorStop(1, "#090d16");
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = "#171e2d";
+      ctx.fillRect(0, h - 34, w, 34);
+
+      if (kind === "yard" || kind === "scooter") {
+        ctx.strokeStyle = "#62708f";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(95, h - 34);
+        ctx.lineTo(95, 34);
+        ctx.lineTo(126, 34);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255, 209, 102, 0.15)";
+        ctx.beginPath();
+        ctx.moveTo(126, 38);
+        ctx.lineTo(54, h - 34);
+        ctx.lineTo(196, h - 34);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (kind === "yard" || kind === "scooter" || kind === "garage") {
+        ctx.strokeStyle = "#ff5722";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(222, h - 50);
+        ctx.lineTo(312, h - 50);
+        ctx.lineTo(330, h - 102);
+        ctx.lineTo(348, h - 102);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#eef2f8";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(234, h - 43, 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(314, h - 43, 9, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (kind === "jail") {
+        ctx.strokeStyle = "rgba(255, 71, 87, 0.55)";
+        ctx.lineWidth = 4;
+        for (let x = 52; x < w; x += 56) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function renderTop() {
+      const me = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.username)
+        ? "@" + tg.initDataUnsafe.user.username
+        : "Ты";
+      const list = [
+        { name: me + (st.hasBadge ? " 👑" : ""), score: st.score, spins: st.stolen, stars: st.starsSpent },
+        { name: "@sher_24_pro", score: 220, spins: 6, stars: 25 },
+        { name: "@altech_emu", score: 175, spins: 5, stars: 15 },
+        { name: "@no_cam_run", score: 130, spins: 4, stars: 10 },
+        { name: "@bat_30k_fire", score: 90, spins: 3, stars: 5 }
+      ].sort((a, b) => b[topMode] - a[topMode]);
+
+      document.getElementById("topRows").innerHTML = list.map((r, idx) => {
+        const val = topMode === "stars" ? `${r.stars} ⭐` : (topMode === "spins" ? `${r.spins} шер.` : `${r.score} очк.`);
+        return `
+          <div class="item-row">
+            <span><b>#${idx + 1}</b> ${r.name}</span>
+            <b style="color:${topMode === "stars" ? "var(--gold)" : "var(--text)"}">${val}</b>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderGarage() {
+      document.getElementById("emuStatusPill").textContent = st.hasEmu ? "Эмулятор: есть" : "Эмулятор: нет";
+      document.getElementById("garageScooter").textContent = st.lastScooter;
+      document.getElementById("garageBat").textContent = `${st.lastBat.toLocaleString("ru-RU")} mAh`;
+
+      const avitoBox = document.getElementById("avitoList");
+      if (!st.bag || st.bag.length === 0) {
+        avitoBox.innerHTML = `<div class="item-row"><div><b>Сумка пуста</b><span>Скрути аппарат или деталь на вкладке «Игра»</span></div></div>`;
+      } else {
+        avitoBox.innerHTML = st.bag.map((it) => `
+          <div class="item-row">
+            <div><b>${it.name}</b><span>На Авито</span></div>
+            <b>~${Number(it.price || 700) + (st.hasEmu ? 150 : 0)}₽</b>
+          </div>
+        `).join("");
+      }
+    }
+
+    function render() {
+      saveState();
+      const sc = SCENES[st.scene] || SCENES.yard_start;
+
+      document.getElementById("crownSlot").textContent = st.hasBadge ? "👑" : "";
+      document.getElementById("stolenPill").textContent = `Шеров: ${st.stolen}`;
+      document.getElementById("starsSpentPill").textContent = `Потрачено: ${st.starsSpent} ⭐`;
+
+      document.getElementById("palevoNum").textContent = `${st.palevo}%`;
+      document.getElementById("skillNum").textContent = `${st.skill}`;
+      document.getElementById("cashNum").textContent = `${st.cash}₽`;
+
+      document.getElementById("palevoFill").style.width = `${st.palevo}%`;
+      document.getElementById("skillFill").style.width = `${st.skill}%`;
+      document.getElementById("cashFill").style.width = `${Math.min(100, Math.round(st.cash / 50))}%`;
+
+      const chips = [];
+      if (st.hasEmu) chips.push(`<span class="chip">🎛 Эмулятор 2.3F/2.4</span>`);
+      if (st.hasFirebox) chips.push(`<span class="chip">🧯 Кейс 30k</span>`);
+      if (st.stealthCharges > 0) chips.push(`<span class="chip">🥷 Скрытность (${st.stealthCharges})</span>`);
+      if (st.ninehackCharges > 0) chips.push(`<span class="chip">🔓 NineHack (${st.ninehackCharges})</span>`);
+      if (st.bribeCharges > 0) chips.push(`<span class="chip gold">🤝 Подкуп СБ (${st.bribeCharges})</span>`);
+      if (st.reviveCharges > 0) chips.push(`<span class="chip gold">♻️ Возрождение (${st.reviveCharges})</span>`);
+      document.getElementById("activeChips").innerHTML = chips.join("");
+
+      document.getElementById("stageTag").textContent = sc.tag;
+      document.getElementById("stageTitle").textContent = sc.title;
+      document.getElementById("stageDesc").textContent = sc.desc;
+      paintStage(sc.art);
+
+      const rescue = document.getElementById("rescueCard");
+      if (st.scene === "caught_sb" || st.scene === "ending_jail") {
+        rescue.classList.add("show");
+        rescue.innerHTML = `
+          <div class="rescue-head">⚡ СПАСЕНИЕ ЗА STARS (5–15 ⭐)</div>
+          <button class="rescue-btn" onclick="doBribeSB()">
+            🤝 Подкупить СБ на месте ${st.bribeCharges > 0 ? `(${st.bribeCharges} шт.)` : "— 12 ⭐"}
+            <small>Отмазываешься от СБ и сохраняешь добычу</small>
+          </button>
+          <button class="rescue-btn" onclick="doReviveKeepProgress()">
+            ♻️ Возродиться без потери прогресса ${st.reviveCharges > 0 ? `(${st.reviveCharges} шт.)` : "— 15 ⭐"}
+            <small>Сохраняются все шера, скилл, бабки и пройденный путь</small>
+          </button>
+        `;
+      } else {
+        rescue.classList.remove("show");
+        rescue.innerHTML = "";
+      }
+
+      const actBox = document.getElementById("actionsBox");
+      actBox.innerHTML = "";
+      sc.choices.forEach((ch) => {
+        const b = document.createElement("button");
+        b.className = "action-btn";
+        b.innerHTML = `${ch.label}<small>${ch.hint}</small>`;
+        b.onclick = () => {
+          const oldP = st.palevo;
+          const next = ch.go();
+          if (!["caught_sb", "ending_jail", "ending_clean"].includes(st.scene)) {
+            st.prevScene = st.scene;
+          }
+          st.scene = next;
+          if (next === "ending_jail") vibe("bad");
+          else if (next === "ending_clean") vibe("good");
+          else if (st.palevo > oldP + 15) vibe("bad");
+          else vibe("light");
+          saveState();
+          render();
+        };
+        actBox.appendChild(b);
+      });
+
+      renderGarage();
+      renderTop();
+    }
+
+    render();
+  </script>
+</body>
+</html>
